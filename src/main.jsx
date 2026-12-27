@@ -1,273 +1,525 @@
 
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import ReactDOM from 'react-dom/client';
+import * as THREE from 'three';
+
+import './style.css';
 
 function App() {
-  const [gujarati, setGujarati] = useState(false);
-  const [menu, setMenu] = useState(false);
-
-  const t = (en, gu) => gujarati ? gu : en;
+  const mountRef = useRef(null);
+  const [place, setPlace] = useState('White Rann');
+  const [night, setNight] = useState(false);
+  const [gu, setGu] = useState(false);
+  const [sound, setSound] = useState(false);
+  const [quality, setQuality] = useState('High');
+  const [loading, setLoading] = useState(true);
 
   const places = [
-    {
-      name: 'Great Rann of Kutch',
-      gu: 'કચ્છનું સફેદ રણ',
-      image: 'photo-1500530855697-b586d89ba3ee',
-      desc: 'Experience the magical white desert.'
-    },
-    {
-      name: 'Mandvi Beach',
-      gu: 'માંડવી બીચ',
-      image: 'photo-1507525428034-b723cf961d3e',
-      desc: 'Enjoy beautiful beaches and sunsets.'
-    },
-    {
-      name: 'Kala Dungar',
-      gu: 'કાળો ડુંગર',
-      image: 'photo-1464822759023-fed622ff2c3b',
-      desc: 'Discover amazing views of Kutch.'
-    },
-    {
-      name: 'Dholavira',
-      gu: 'ધોળાવીરા',
-      image: 'photo-1461360370896-922624d12aa1',
-      desc: 'Explore the ancient Indus Valley city.'
-    }
+    { en: 'White Rann', gu: 'સફેદ રણ', x: 0, z: 0 },
+    { en: 'Mandvi Beach', gu: 'માંડવી બીચ', x: 35, z: 0 },
+    { en: 'Bhuj', gu: 'ભુજ', x: -35, z: 0 },
+    { en: 'Dholavira', gu: 'ધોળાવીરા', x: 0, z: -35 },
+    { en: 'Kala Dungar', gu: 'કાળો ડુંગર', x: 0, z: 35 }
   ];
 
-  const services = [
-    ['🏨', 'Hotels & Resorts', 'હોટેલ્સ અને રિસોર્ટ્સ'],
-    ['🚕', 'Taxi Services', 'ટેક્સી સેવાઓ'],
-    ['🏍️', 'Bike Rental', 'બાઈક રેન્ટલ'],
-    ['🧭', 'Tour Packages', 'ટૂર પેકેજ']
-  ];
+  const text = (en, gujarati) => gu ? gujarati : en;
+
+  useEffect(() => {
+    const container = mountRef.current;
+    if (!container) return;
+
+    const scene = new THREE.Scene();
+    scene.background = new THREE.Color(night ? 0x101a38 : 0x86c8e9);
+    scene.fog = new THREE.Fog(
+      night ? 0x101a38 : 0xc6e3ed,
+      35,
+      180
+    );
+
+    const camera = new THREE.PerspectiveCamera(
+      65,
+      container.clientWidth / container.clientHeight,
+      0.1,
+      500
+    );
+
+    camera.position.set(0, 9, 20);
+
+    const renderer = new THREE.WebGLRenderer({
+      antialias: quality !== 'Fast',
+      powerPreference: 'high-performance'
+    });
+
+    renderer.setPixelRatio(
+      Math.min(window.devicePixelRatio, quality === 'High' ? 2 : 1)
+    );
+
+    renderer.setSize(
+      container.clientWidth,
+      container.clientHeight
+    );
+
+    renderer.shadowMap.enabled = quality === 'High';
+    renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.outputColorSpace = THREE.SRGBColorSpace;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.1;
+
+    container.appendChild(renderer.domElement);
+
+    const ambient = new THREE.HemisphereLight(
+      night ? 0x6677bb : 0xe3f5ff,
+      0x80664b,
+      night ? 0.65 : 2
+    );
+    scene.add(ambient);
+
+    const sun = new THREE.DirectionalLight(
+      night ? 0x8da7ff : 0xffedc2,
+      night ? 0.5 : 2.7
+    );
+
+    sun.position.set(-30, 55, -20);
+    sun.castShadow = quality === 'High';
+    sun.shadow.mapSize.set(1024, 1024);
+    scene.add(sun);
+
+    // Desert ground
+    const groundGeometry = new THREE.PlaneGeometry(
+      250, 250, 100, 100
+    );
+
+    groundGeometry.rotateX(-Math.PI / 2);
+
+    const positions = groundGeometry.attributes.position;
+    const colors = [];
+
+    for (let i = 0; i < positions.count; i++) {
+      const x = positions.getX(i);
+      const z = positions.getZ(i);
+
+      const wave =
+        Math.sin(x * 0.09) * 0.45 +
+        Math.cos(z * 0.12) * 0.35 +
+        Math.sin((x + z) * 0.04) * 0.7;
+
+      positions.setY(i, wave);
+
+      const color = new THREE.Color();
+
+      if (Math.abs(x) > 60 || Math.abs(z) > 60) {
+        color.setHex(0xc7a66f);
+      } else {
+        color.setHex(0xf0e8cf);
+      }
+
+      const variation = 0.96 + Math.random() * 0.07;
+      color.multiplyScalar(variation);
+
+      colors.push(color.r, color.g, color.b);
+    }
+
+    groundGeometry.setAttribute(
+      'color',
+      new THREE.Float32BufferAttribute(colors, 3)
+    );
+
+    groundGeometry.computeVertexNormals();
+
+    const ground = new THREE.Mesh(
+      groundGeometry,
+      new THREE.MeshStandardMaterial({
+        vertexColors: true,
+        roughness: 1
+      })
+    );
+
+    ground.receiveShadow = true;
+    scene.add(ground);
+
+    // Distant desert dunes
+    for (let i = 0; i < 22; i++) {
+      const dune = new THREE.Mesh(
+        new THREE.SphereGeometry(
+          1,
+          20,
+          12
+        ),
+        new THREE.MeshStandardMaterial({
+          color: i % 2 ? 0xd8bb86 : 0xc9a46c,
+          roughness: 1
+        })
+      );
+
+      dune.scale.set(
+        12 + Math.random() * 15,
+        2 + Math.random() * 4,
+        7 + Math.random() * 9
+      );
+
+      dune.position.set(
+        (Math.random() - 0.5) * 200,
+        -1,
+        -55 - Math.random() * 65
+      );
+
+      scene.add(dune);
+    }
+
+    // Salt crystal decorations
+    const crystalMaterial = new THREE.MeshStandardMaterial({
+      color: 0xffffff,
+      roughness: 0.35,
+      metalness: 0.1
+    });
+
+    for (let i = 0; i < 110; i++) {
+      const crystal = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(
+          0.15 + Math.random() * 0.3,
+          0
+        ),
+        crystalMaterial
+      );
+
+      crystal.position.set(
+        (Math.random() - 0.5) * 90,
+        0.1,
+        (Math.random() - 0.5) * 90
+      );
+
+      crystal.rotation.set(
+        Math.random(),
+        Math.random(),
+        Math.random()
+      );
+
+      scene.add(crystal);
+    }
+
+    // Traditional Kutch tent
+    const tent = new THREE.Group();
+
+    const tentBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(3, 3.5, 3, 8),
+      new THREE.MeshStandardMaterial({ color: 0xb64e32 })
+    );
+
+    tentBase.position.y = 1.5;
+    tent.add(tentBase);
+
+    const tentRoof = new THREE.Mesh(
+      new THREE.ConeGeometry(3.8, 2.3, 8),
+      new THREE.MeshStandardMaterial({ color: 0xe3b85b })
+    );
+
+    tentRoof.position.y = 4.1;
+    tent.add(tentRoof);
+
+    tent.position.set(12, 0, -5);
+    tent.traverse((obj) => {
+      if (obj.isMesh) obj.castShadow = true;
+    });
+    scene.add(tent);
+
+    // Small desert rocks
+    for (let i = 0; i < 40; i++) {
+      const rock = new THREE.Mesh(
+        new THREE.DodecahedronGeometry(
+          0.5 + Math.random() * 1.2,
+          0
+        ),
+        new THREE.MeshStandardMaterial({
+          color: 0x9b896f,
+          roughness: 1
+        })
+      );
+
+      rock.position.set(
+        (Math.random() - 0.5) * 100,
+        0.4,
+        (Math.random() - 0.5) * 100
+      );
+
+      rock.scale.y = 0.55;
+      scene.add(rock);
+    }
+
+    // Stars in night mode
+    if (night) {
+      const starGeometry = new THREE.BufferGeometry();
+      const starPositions = [];
+
+      for (let i = 0; i < 500; i++) {
+        starPositions.push(
+          (Math.random() - 0.5) * 300,
+          20 + Math.random() * 100,
+          (Math.random() - 0.5) * 300
+        );
+      }
+
+      starGeometry.setAttribute(
+        'position',
+        new THREE.Float32BufferAttribute(starPositions, 3)
+      );
+
+      const stars = new THREE.Points(
+        starGeometry,
+        new THREE.PointsMaterial({
+          color: 0xffffff,
+          size: 0.65
+        })
+      );
+
+      scene.add(stars);
+    }
+
+    // Sun or moon
+    const celestial = new THREE.Mesh(
+      new THREE.SphereGeometry(4, 24, 24),
+      new THREE.MeshBasicMaterial({
+        color: night ? 0xdce6ff : 0xffd16a
+      })
+    );
+
+    celestial.position.set(-45, 35, -100);
+    scene.add(celestial);
+
+    // Location marker
+    const marker = new THREE.Group();
+
+    const markerBase = new THREE.Mesh(
+      new THREE.CylinderGeometry(0.25, 0.25, 2, 12),
+      new THREE.MeshStandardMaterial({ color: 0xd49a43 })
+    );
+
+    markerBase.position.y = 1;
+    marker.add(markerBase);
+
+    const markerTop = new THREE.Mesh(
+      new THREE.SphereGeometry(0.6, 16, 16),
+      new THREE.MeshStandardMaterial({
+        color: 0xff5533,
+        emissive: 0x441100
+      })
+    );
+
+    markerTop.position.y = 2.2;
+    marker.add(markerTop);
+
+    marker.position.set(0, 0, 0);
+    scene.add(marker);
+
+    // Camera drag and zoom
+    let dragging = false;
+    let previousX = 0;
+    let previousY = 0;
+    let rotation = 0;
+    let cameraHeight = 20;
+    let targetX = 0;
+    let targetZ = 0;
+
+    const pointerDown = (e) => {
+      dragging = true;
+      previousX = e.clientX;
+      previousY = e.clientY;
+      renderer.domElement.style.cursor = 'grabbing';
+      renderer.domElement.setPointerCapture(e.pointerId);
+    };
+
+    const pointerMove = (e) => {
+      if (!dragging) return;
+
+      const dx = e.clientX - previousX;
+      const dy = e.clientY - previousY;
+
+      rotation -= dx * 0.005;
+      cameraHeight = THREE.MathUtils.clamp(
+        cameraHeight + dy * 0.04,
+        6,
+        35
+      );
+
+      previousX = e.clientX;
+      previousY = e.clientY;
+    };
+
+    const pointerUp = () => {
+      dragging = false;
+      renderer.domElement.style.cursor = 'grab';
+    };
+
+    const wheel = (e) => {
+      cameraHeight = THREE.MathUtils.clamp(
+        cameraHeight + e.deltaY * 0.025,
+        5,
+        35
+      );
+    };
+
+    renderer.domElement.style.cursor = 'grab';
+    renderer.domElement.style.touchAction = 'none';
+
+    renderer.domElement.addEventListener('pointerdown', pointerDown);
+    renderer.domElement.addEventListener('pointermove', pointerMove);
+    renderer.domElement.addEventListener('pointerup', pointerUp);
+    renderer.domElement.addEventListener('pointercancel', pointerUp);
+    renderer.domElement.addEventListener('wheel', wheel);
+
+    const selected = places.find((p) => p.en === place);
+
+    if (selected) {
+      targetX = selected.x;
+      targetZ = selected.z;
+      marker.position.set(selected.x, 0, selected.z);
+    }
+
+    let animationId;
+
+    const animate = () => {
+      animationId = requestAnimationFrame(animate);
+
+      const distance = 22;
+      const cameraX = targetX + Math.sin(rotation) * distance;
+      const cameraZ = targetZ + Math.cos(rotation) * distance;
+
+      camera.position.lerp(
+        new THREE.Vector3(cameraX, cameraHeight, cameraZ),
+        0.045
+      );
+
+      camera.lookAt(targetX, 0, targetZ);
+
+      marker.children[1].position.y =
+        2.2 + Math.sin(Date.now() * 0.003) * 0.25;
+
+      renderer.render(scene, camera);
+    };
+
+    animate();
+    setLoading(false);
+
+    const resize = () => {
+      if (!container) return;
+
+      camera.aspect =
+        container.clientWidth / container.clientHeight;
+
+      camera.updateProjectionMatrix();
+
+      renderer.setSize(
+        container.clientWidth,
+        container.clientHeight
+      );
+    };
+
+    window.addEventListener('resize', resize);
+
+    return () => {
+      cancelAnimationFrame(animationId);
+      window.removeEventListener('resize', resize);
+
+      renderer.domElement.removeEventListener('pointerdown', pointerDown);
+      renderer.domElement.removeEventListener('pointermove', pointerMove);
+      renderer.domElement.removeEventListener('pointerup', pointerUp);
+      renderer.domElement.removeEventListener('pointercancel', pointerUp);
+      renderer.domElement.removeEventListener('wheel', wheel);
+
+      scene.traverse((obj) => {
+        if (obj.geometry) obj.geometry.dispose();
+
+        if (obj.material) {
+          if (Array.isArray(obj.material)) {
+            obj.material.forEach((m) => m.dispose());
+          } else {
+            obj.material.dispose();
+          }
+        }
+      });
+
+      renderer.dispose();
+
+      if (container.contains(renderer.domElement)) {
+        container.removeChild(renderer.domElement);
+      }
+    };
+  }, [place, night, quality]);
 
   return (
-    <div className="website">
-      <style>{`
-        * { box-sizing: border-box; margin: 0; padding: 0; }
-        html { scroll-behavior: smooth; }
-        body { font-family: Arial, sans-serif; }
-        .website { color: #172b32; }
-        .topbar {
-          background: #10272c; color: white;
-          padding: 10px 7%; font-size: 12px;
-          display: flex; justify-content: space-between;
-        }
-        header {
-          padding: 18px 7%; display: flex;
-          justify-content: space-between; align-items: center;
-          background: white; position: sticky; top: 0;
-          z-index: 10; box-shadow: 0 2px 12px #0001;
-        }
-        .logo { font-size: 23px; font-weight: 900; color: #173b40; }
-        .logo span { color: #d39a43; }
-        nav { display: flex; align-items: center; gap: 25px; }
-        nav a { text-decoration: none; color: #253b40; font-size: 14px; font-weight: 600; }
-        .lang {
-          background: #d29b48; border: none; padding: 11px 16px;
-          border-radius: 5px; cursor: pointer; font-weight: bold;
-        }
-        .menu { display: none; border: 0; background: none; font-size: 25px; }
-        .hero {
-          min-height: 570px; display: flex; align-items: center;
-          padding: 70px 9%; color: white;
-          background: linear-gradient(90deg,#071b22dd,#071b2250),
-          url('https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=1800&q=85') center/cover;
-        }
-        .hero-content { max-width: 650px; }
-        .tag { color: #f0c078; letter-spacing: 4px; font-size: 13px; font-weight: bold; }
-        h1 { font-size: clamp(42px,6vw,72px); line-height: 1.12; margin: 22px 0; }
-        .hero p { font-size: 18px; line-height: 1.8; color: #f1f1f1; }
-        .primary {
-          display: inline-block; background: #d49b45; color: #10272c;
-          padding: 16px 28px; margin-top: 30px; border-radius: 4px;
-          text-decoration: none; font-weight: bold;
-        }
-        section { padding: 80px 8%; }
-        .heading { text-align: center; margin-bottom: 40px; }
-        .heading small { color: #c38a38; font-weight: bold; letter-spacing: 3px; }
-        .heading h2 { font-size: 36px; margin-top: 12px; color: #173b40; }
-        .heading p { color: #68777a; margin-top: 12px; }
-        .about {
-          display: grid; grid-template-columns: 1fr 1fr;
-          gap: 45px; align-items: center;
-        }
-        .about img { width: 100%; height: 350px; object-fit: cover; border-radius: 8px; }
-        .about h2 { font-size: 35px; margin: 15px 0; }
-        .about p { color: #647276; line-height: 1.9; }
-        .places { background: #f5f7f5; }
-        .cards {
-          display: grid; grid-template-columns: repeat(4,1fr); gap: 22px;
-        }
-        .place-card {
-          background: white; border-radius: 9px; overflow: hidden;
-          box-shadow: 0 5px 25px #0000000c; transition: .25s;
-        }
-        .place-card:hover { transform: translateY(-7px); }
-        .place-card img { width: 100%; height: 210px; object-fit: cover; }
-        .place-card h3 { padding: 17px 16px 8px; font-size: 19px; }
-        .place-card p { padding: 0 16px 20px; color: #718084; font-size: 14px; line-height: 1.6; }
-        .services { display: grid; grid-template-columns: repeat(4,1fr); gap: 20px; }
-        .service {
-          text-align: center; padding: 35px 15px; border: 1px solid #e8ece8;
-          border-radius: 8px; background: white;
-        }
-        .service b { display: block; font-size: 38px; margin-bottom: 18px; }
-        .service h3 { font-size: 17px; }
-        .gallery { background: #f5f7f5; }
-        .gallery-grid {
-          display: grid; grid-template-columns: 2fr 1fr 1fr;
-          grid-template-rows: 190px 190px; gap: 12px;
-        }
-        .gallery-grid img { width: 100%; height: 100%; object-fit: cover; border-radius: 6px; }
-        .gallery-grid img:first-child { grid-row: span 2; }
-        .contact { background: #173b40; color: white; text-align: center; }
-        .contact h2 { font-size: 36px; margin-bottom: 15px; }
-        .contact p { color: #d3dddd; line-height: 1.8; }
-        footer { background: #10272c; color: white; padding: 30px 8%; text-align: center; }
-        footer p { color: #b8c5c5; font-size: 13px; margin-top: 12px; }
-        @media(max-width:900px) {
-          .cards,.services { grid-template-columns: repeat(2,1fr); }
-          nav { gap: 12px; }
-        }
-        @media(max-width:650px) {
-          .topbar { justify-content: center; }
-          header { padding: 15px 5%; }
-          .logo { font-size: 19px; }
-          .menu { display: block; }
-          nav {
-            display: ${menu ? 'flex' : 'none'};
-            position: absolute; top: 65px; left: 0; right: 0;
-            background: white; padding: 25px; flex-direction: column;
-            align-items: stretch; box-shadow: 0 8px 12px #0001;
-          }
-          nav a { padding: 8px; }
-          .hero { min-height: 510px; padding: 60px 7%; }
-          .hero p { font-size: 16px; }
-          section { padding: 60px 6%; }
-          .about { grid-template-columns: 1fr; }
-          .about h2 { font-size: 29px; }
-          .cards { grid-template-columns: 1fr; }
-          .services { grid-template-columns: repeat(2,1fr); }
-          .gallery-grid { grid-template-columns: 1fr 1fr; grid-template-rows: 170px 140px; }
-          .gallery-grid img:first-child { grid-row: auto; }
-        }
-      `}</style>
+    <div className="app">
+      <header className="header">
+        <div className="brand">
+          <span className="brand-icon">✦</span>
+          RIDE AROUND <b>KUTCH</b>
+        </div>
 
-      <div className="topbar">
-        <span>{t('Welcome to Kutch, Gujarat','કચ્છ, ગુજરાતમાં આપનું સ્વાગત છે')}</span>
-        <span>{t('Explore • Experience • Discover','ફરો • માણો • જાણો')}</span>
-      </div>
-
-      <header>
-        <div className="logo">RIDE AROUND <span>KUTCH</span></div>
-        <button className="menu" onClick={() => setMenu(!menu)}>☰</button>
-        <nav>
-          <a href="#home" onClick={() => setMenu(false)}>{t('Home','હોમ')}</a>
-          <a href="#about" onClick={() => setMenu(false)}>{t('About','અમારા વિશે')}</a>
-          <a href="#places" onClick={() => setMenu(false)}>{t('Places','પ્રવાસન સ્થળો')}</a>
-          <a href="#services" onClick={() => setMenu(false)}>{t('Services','સેવાઓ')}</a>
-          <a href="#gallery" onClick={() => setMenu(false)}>{t('Gallery','ગેલેરી')}</a>
-          <button className="lang" onClick={() => setGujarati(!gujarati)}>
-            {gujarati ? 'English' : 'ગુજરાતી'}
-          </button>
-        </nav>
+        <button
+          className="language"
+          onClick={() => setGu(!gu)}
+        >
+          {gu ? 'English' : 'ગુજરાતી'}
+        </button>
       </header>
 
-      <main>
-        <div className="hero" id="home">
-          <div className="hero-content">
-            <div className="tag">WELCOME TO KUTCH</div>
-            <h1>{t('Discover the Magic of Kutch','કચ્છની અદભુત સુંદરતાને માણો')}</h1>
-            <p>{t(
-              'Explore the White Desert, beautiful beaches, rich culture and unforgettable destinations of Gujarat.',
-              'સફેદ રણ, સુંદર દરિયાકિનારા, સમૃદ્ધ સંસ્કૃતિ અને ગુજરાતનાં યાદગાર સ્થળોની સફર કરો.'
-            )}</p>
-            <a className="primary" href="#places">{t('EXPLORE KUTCH →','કચ્છની સફર કરો →')}</a>
+      <div className="hero">
+        <div className="scene" ref={mountRef}>
+          {loading && <div className="loading">Loading 3D World...</div>}
+        </div>
+
+        <div className="scene-label">
+          <small>{text('NOW EXPLORING', 'હાલમાં જોઈ રહ્યા છો')}</small>
+          <h1>{places.find(p => p.en === place)?.[gu ? 'gu' : 'en']}</h1>
+          <p>{text('Discover the magical land of Kutch', 'કચ્છની જાદુઈ ધરતીને માણો')}</p>
+        </div>
+
+        <div className="control-panel">
+          <h2>{text('Explore Kutch', 'કચ્છની સફર')}</h2>
+          <p>{text('Choose your destination', 'તમારું સ્થળ પસંદ કરો')}</p>
+
+          <label>{text('WHERE TO START', 'ક્યાંથી શરૂઆત કરવી')}</label>
+          <select value={place} onChange={(e) => setPlace(e.target.value)}>
+            {places.map(p => (
+              <option key={p.en} value={p.en}>
+                {gu ? p.gu : p.en}
+              </option>
+            ))}
+          </select>
+
+          <label>{text('TIME OF DAY', 'સમય પસંદ કરો')}</label>
+          <div className="button-grid">
+            <button onClick={() => setNight(false)}>☀️ {text('Day', 'દિવસ')}</button>
+            <button onClick={() => setNight(true)}>🌙 {text('Night', 'રાત')}</button>
+          </div>
+
+          <label>{text('PICTURE QUALITY', 'ફોટો ક્વોલિટી')}</label>
+          <select value={quality} onChange={(e) => setQuality(e.target.value)}>
+            <option value="Fast">Fast</option>
+            <option value="Balanced">Balanced</option>
+            <option value="High">High</option>
+          </select>
+
+          <label>{text('SOUND SETTINGS', 'સાઉન્ડ સેટિંગ')}</label>
+          <button className="sound" onClick={() => setSound(!sound)}>
+            {sound ? '🔊 Sound ON' : '🔇 Sound OFF'}
+          </button>
+
+          <div className="instructions">
+            <b>{text('HOW TO EXPLORE', 'કેવી રીતે ફરવું')}</b>
+            <p>🖱️ {text('Drag to rotate camera', 'કેમેરા ફેરવવા Drag કરો')}</p>
+            <p>🔍 {text('Scroll to zoom in / out', 'Zoom માટે Scroll કરો')}</p>
+            <p>📍 {text('Select a destination above', 'ઉપરથી સ્થળ પસંદ કરો')}</p>
           </div>
         </div>
 
-        <section id="about">
-          <div className="about">
-            <img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=900&q=80" alt="Kutch landscape"/>
-            <div>
-              <small style={{color:'#c38a38',letterSpacing:3}}>ABOUT KUTCH</small>
-              <h2>{t('A Land of Wonders','અદભુત ધરતી કચ્છ')}</h2>
-              <p>{t(
-                'Kutch is a destination of endless beauty, colourful traditions, historic places and unforgettable landscapes. Discover its unique charm and experience Gujarat like never before.',
-                'કચ્છ અદભુત કુદરતી સૌંદર્ય, રંગબેરંગી પરંપરાઓ, ઐતિહાસિક સ્થળો અને યાદગાર પ્રવાસનો ખજાનો છે. આવો, કચ્છની અનોખી સુંદરતાનો અનુભવ કરીએ.'
-              )}</p>
-              <a className="primary" href="#places">{t('Discover More','વધુ જાણો')}</a>
-            </div>
-          </div>
-        </section>
+        <div className="bottom-hint">
+          {text('A GAME STYLE KUTCH EXPERIENCE', 'કચ્છનો ગેમ સ્ટાઇલ અનુભવ')}
+        </div>
+      </div>
 
-        <section className="places" id="places">
-          <div className="heading">
-            <small>EXPLORE DESTINATIONS</small>
-            <h2>{t('Popular Places','પ્રસિદ્ધ પ્રવાસન સ્થળો')}</h2>
-            <p>{t('Discover the beautiful destinations of Kutch.','કચ્છનાં સુંદર પ્રવાસન સ્થળો શોધો.')}</p>
-          </div>
-          <div className="cards">
-            {places.map((place) => (
-              <article className="place-card" key={place.name}>
-                <img
-                  src={`https://images.unsplash.com/${place.image}?auto=format&fit=crop&w=700&q=80`}
-                  alt={place.name}
-                />
-                <h3>{t(place.name,place.gu)}</h3>
-                <p>{t(place.desc, 'કચ્છના આ સુંદર સ્થળની મુલાકાત લો અને યાદગાર અનુભવ મેળવો.')}</p>
-              </article>
-            ))}
-          </div>
-        </section>
-
-        <section id="services">
-          <div className="heading">
-            <small>WHAT WE OFFER</small>
-            <h2>{t('Explore Our Services','અમારી સેવાઓ')}</h2>
-            <p>{t('Everything you need for your Kutch journey.','કચ્છની સફર માટે જરૂરી સુવિધાઓ.')}</p>
-          </div>
-          <div className="services">
-            {services.map((service) => (
-              <div className="service" key={service[1]}>
-                <b>{service[0]}</b>
-                <h3>{t(service[1],service[2])}</h3>
-              </div>
-            ))}
-          </div>
-        </section>
-
-        <section className="gallery" id="gallery">
-          <div className="heading">
-            <small>PHOTO STORIES</small>
-            <h2>{t('Beautiful Kutch','સુંદર કચ્છ')}</h2>
-            <p>{t('A glimpse of the land of culture and nature.','કુદરત અને સંસ્કૃતિની ધરતીની એક ઝલક.')}</p>
-          </div>
-          <div className="gallery-grid">
-            <img src="https://images.unsplash.com/photo-1500530855697-b586d89ba3ee?auto=format&fit=crop&w=900&q=80" alt="Landscape"/>
-            <img src="https://images.unsplash.com/photo-1507525428034-b723cf961d3e?auto=format&fit=crop&w=600&q=80" alt="Beach"/>
-            <img src="https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?auto=format&fit=crop&w=600&q=80" alt="Mountains"/>
-            <img src="https://images.unsplash.com/photo-1470770841072-f978cf4d019e?auto=format&fit=crop&w=600&q=80" alt="Nature"/>
-            <img src="https://images.unsplash.com/photo-1461360370896-922624d12aa1?auto=format&fit=crop&w=600&q=80" alt="Heritage"/>
-          </div>
-        </section>
-
-        <section className="contact" id="contact">
-          <h2>{t('Explore Kutch With Us','અમારી સાથે કચ્છની સફર કરો')}</h2>
-          <p>{t(
-            'Discover amazing places, local culture and unforgettable experiences.',
-            'અદભુત સ્થળો, સ્થાનિક સંસ્કૃતિ અને યાદગાર અનુભવો શોધો.'
-          )}</p>
-          <a className="primary" href="#home">{t('BACK TO TOP ↑','ઉપર જાઓ ↑')}</a>
-        </section>
-      </main>
-
-      <footer>
-        <div className="logo" style={{color:'white'}}>RIDE AROUND <span>KUTCH</span></div>
-        <p>© {new Date().getFullYear()} Ride Around Kutch. {t('All Rights Reserved.','તમામ અધિકારો સુરક્ષિત.')}</p>
-        <p>{t('Discover the Beauty of Kutch, Gujarat','કચ્છ, ગુજરાતની સુંદરતાને માણો')}</p>
+      <footer className="footer">
+        <span>RIDE AROUND KUTCH</span>
+        <span>{text('Discover • Explore • Experience', 'જાણો • ફરો • માણો')}</span>
+        <span>© 2026</span>
       </footer>
     </div>
   );
