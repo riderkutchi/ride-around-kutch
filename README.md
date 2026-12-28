@@ -1,12 +1,13 @@
-# કચ્છ — Ride Around Kutch
+# કચ્છ — Ride Around Kutch (v2 — Real 3D Kutch Map)
 
-Interactive 3D exploration experience of Kutch, Gujarat built with React, Vite, and Three.js.
+Interactive 3D street-level exploration of Kutch, Gujarat built with React, Vite, and MapLibre GL JS (OpenStreetMap 3D buildings, no API key required).
 
 ## Features
-- 5 iconic Kutch locations: White Rann, Mandvi Beach, Kalo Dungar, Bhuj City, Dholavira
-- Live 3D Three.js world with dynamic Morning, Noon, Sunset, and Night lighting
-- Multiple vehicles (On foot, Bicycle, Camel Cart, Scooter, Motorbike, 4x4 Thar, Auto, Chhakdo)
-- Playable exploration mode with virtual joystick (Left pad), drag-to-look, Round Map fast travel, and interactive hotspots
+- **Real 3D Kutch Map**: Actual roads, lakes, coastline, and 3D buildings across Bhuj City, Mandvi Beach, White Rann (Dhordo), Kalo Dungar, and Dholavira (Road to Heaven)
+- **Drivable Vehicles on Screen**: On foot, Bicycle, Camel Cart, Scooter, Motorbike, 4x4 Thar, Auto, and Chhakdo with live steering animation, speedometer, and horn
+- **Live Round Mini-Map & Full Kutch Map**: Circular live radar showing your heading and nearby hotspots; tap to open the full interactive Kutch fast-travel map
+- **Dynamic Time of Day**: Morning, Noon, Sunset, and Night atmospheric lighting
+- **Interactive Hotspots**: Ride near landmarks (Prag Mahal, Hamirsar Lake, Kutchi Dabeli stall, Mandvi Windmills, Rann Utsav Tents, Harappan Ruins) to trigger the Yellow Action Button
 
 ## Run Locally
 ```bash
@@ -15,4 +16,4 @@ npm run dev
 ```
 
 ## Deploy on Vercel
-Connect this GitHub repository to Vercel — Vite is detected automatically.
+Upload all extracted files to your GitHub repository — Vercel detects Vite automatically and deploys in ~30 seconds.

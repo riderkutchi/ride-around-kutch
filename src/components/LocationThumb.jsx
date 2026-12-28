@@ -28,12 +28,10 @@ export default function LocationThumb({ id }) {
           <circle cx="92" cy="24" r="12" fill="#ffe066" />
           <rect x="0" y="56" width="120" height="22" fill="#1e88e5" />
           <path d="M0 75 Q60 69 120 77 L120 100 L0 100 Z" fill="#f6c47b" />
-          {/* Windmill */}
           <line x1="28" y1="68" x2="28" y2="30" stroke="#ffffff" strokeWidth="3" />
           <line x1="28" y1="30" x2="18" y2="20" stroke="#ffffff" strokeWidth="2.2" />
           <line x1="28" y1="30" x2="40" y2="26" stroke="#ffffff" strokeWidth="2.2" />
           <line x1="28" y1="30" x2="24" y2="43" stroke="#ffffff" strokeWidth="2.2" />
-          {/* Boat */}
           <path d="M62 66 L94 66 L87 73 L68 73 Z" fill="#8d4925" />
           <path d="M77 66 L77 45 L91 62 Z" fill="#fff8e7" />
         </svg>
@@ -55,7 +53,6 @@ export default function LocationThumb({ id }) {
         <svg viewBox="0 0 120 100" className="thumb-svg">
           <rect width="120" height="100" fill="#f4a261" />
           <rect x="0" y="74" width="120" height="26" fill="#d48c54" />
-          {/* Prag Mahal Clocktower */}
           <rect x="46" y="24" width="28" height="54" fill="#c97a40" />
           <polygon points="44,24 60,8 76,24" fill="#8c4a27" />
           <circle cx="60" cy="40" r="6" fill="#fff3c4" />
@@ -63,7 +60,6 @@ export default function LocationThumb({ id }) {
           <rect x="74" y="48" width="28" height="30" fill="#e09f67" />
           <path d="M26 78 L26 62 A6 6 0 0 1 38 62 L38 78 Z" fill="#4a2836" />
           <path d="M82 78 L82 62 A6 6 0 0 1 94 62 L94 78 Z" fill="#4a2836" />
-          {/* Kites */}
           <polygon points="22,22 28,16 34,22 28,28" fill="#ef476f" />
           <polygon points="90,26 95,21 100,26 95,31" fill="#06d6a0" />
         </svg>
@@ -75,10 +71,8 @@ export default function LocationThumb({ id }) {
           <rect width="120" height="100" fill="#6ec6ff" />
           <circle cx="60" cy="34" r="13" fill="#fff5b8" />
           <rect x="0" y="54" width="120" height="46" fill="#d9f2ff" />
-          {/* Road to Heaven */}
           <polygon points="56,54 64,54 88,100 32,100" fill="#424656" />
           <line x1="60" y1="56" x2="60" y2="98" stroke="#ffd166" strokeWidth="2" strokeDasharray="5 4" />
-          {/* Ancient stone pillars */}
           <rect x="12" y="58" width="10" height="18" fill="#b08968" />
           <rect x="98" y="58" width="10" height="18" fill="#b08968" />
         </svg>

@@ -19,6 +19,7 @@ export function VehicleSheet({ open, selected, onSelect, onClose }) {
             >
               <span className="vehicle-emoji">{v.emoji}</span>
               <span className="vehicle-name">{v.name}</span>
+              <span className="vehicle-speed">{v.maxKmh} km/h</span>
             </button>
           ))}
         </div>
@@ -89,7 +90,7 @@ export function SettingsSheet({
           </div>
         </div>
         <p className="setting-hint">
-          Auto finds the best picture that runs smoothly here. A change updates the 3D scene immediately.
+          Auto adjusts 3D building detail & map smoothness for your device.
         </p>
 
         <div className="setting-row">
@@ -113,19 +114,19 @@ export function SettingsSheet({
         <div className="controls-guide">
           <div className="guide-row">
             <span className="guide-badge">Left pad</span>
-            <span>Walk or steer (or WASD / Arrows)</span>
+            <span>Ride / Steer (or WASD / Arrow keys)</span>
           </div>
           <div className="guide-row">
-            <span className="guide-badge">Drag</span>
-            <span>Look around</span>
+            <span className="guide-badge">Drag map</span>
+            <span>Look around 360°</span>
           </div>
           <div className="guide-row">
             <span className="guide-badge">Yellow button</span>
-            <span>Appears when there is something to do</span>
+            <span>Appears near Kutch landmarks & stalls</span>
           </div>
           <div className="guide-row">
             <span className="guide-badge">Round map</span>
-            <span>Open the big Kutch map</span>
+            <span>Open the live full Kutch map</span>
           </div>
         </div>
       </div>

@@ -1,46 +1,43 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { LOCATIONS, VEHICLES, ACTIVITIES, TIMES_OF_DAY } from './data/kutchData';
 import LocationThumb from './components/LocationThumb';
-import KutchScene from './components/KutchScene';
+import KutchMap3D from './components/KutchMap3D';
+import VehicleOverlay from './components/VehicleOverlay';
+import { RoundMiniMap, FullKutchMapModal } from './components/RoundMiniMap';
 import { VehicleSheet, ActivitySheet, SettingsSheet } from './components/BottomSheets';
+import { playHorn, playChime } from './utils/sound';
 
 export default function App() {
   const [location, setLocation] = useState(LOCATIONS[0]);
-  const [vehicle, setVehicle] = useState(VEHICLES[0]);
+  const [vehicle, setVehicle] = useState(VEHICLES[1]); // Bicycle default
   const [activity, setActivity] = useState(ACTIVITIES[0]);
   const [timeOfDay, setTimeOfDay] = useState('sunset');
   const [quality, setQuality] = useState('Auto');
   const [soundOn, setSoundOn] = useState(true);
 
-  const [loadPct, setLoadPct] = useState(0);
+  const [mapReady, setMapReady] = useState(false);
   const [exploring, setExploring] = useState(false);
   const [activeSheet, setActiveSheet] = useState(null); // 'vehicle' | 'activity' | 'settings' | 'map'
   const [nearbyHotspot, setNearbyHotspot] = useState(null);
+  const [activeCard, setActiveCard] = useState(null);
+  const [teleportTarget, setTeleportTarget] = useState(null);
   const [toast, setToast] = useState('');
+
+  const [telemetry, setTelemetry] = useState({
+    pos: LOCATIONS[0].center,
+    bearing: LOCATIONS[0].bearing,
+    steer: 0,
+    speedKmh: 0,
+  });
 
   const joystickRef = useRef({ x: 0, y: 0 });
   const [joyKnob, setJoyKnob] = useState({ x: 0, y: 0 });
   const joyBaseRef = useRef(null);
 
-  // Smooth city loader on location switch
-  useEffect(() => {
-    setLoadPct(0);
-    const timer = setInterval(() => {
-      setLoadPct((prev) => {
-        if (prev >= 100) {
-          clearInterval(timer);
-          return 100;
-        }
-        return Math.min(100, prev + 20);
-      });
-    }, 90);
-    return () => clearInterval(timer);
-  }, [location.id]);
-
-  const showToast = (msg) => {
+  const showToast = useCallback((msg) => {
     setToast(msg);
     setTimeout(() => setToast(''), 3200);
-  };
+  }, []);
 
   const handleJoystickMove = (clientX, clientY) => {
     const base = joyBaseRef.current;
@@ -65,22 +62,26 @@ export default function App() {
     joystickRef.current = { x: 0, y: 0 };
   };
 
-  const triggerAction = () => {
+  const handleHotspotAction = () => {
     if (!nearbyHotspot) return;
-    showToast(`${nearbyHotspot.emoji} ${nearbyHotspot.title} — ${nearbyHotspot.detail}`);
+    playChime(soundOn);
+    setActiveCard(nearbyHotspot);
   };
 
   return (
     <div className="app-shell">
-      {/* Live 3D World Background */}
-      <KutchScene
+      {/* REAL 3D KUTCH MAP */}
+      <KutchMap3D
         location={location}
         timeOfDay={timeOfDay}
         quality={quality}
         exploring={exploring}
         vehicle={vehicle}
         joystickRef={joystickRef}
+        teleportTarget={teleportTarget}
+        onTelemetry={setTelemetry}
         onNearbyHotspot={setNearbyHotspot}
+        onMapReady={() => setMapReady(true)}
       />
 
       {/* HOME MENU OVERLAY */}
@@ -154,13 +155,13 @@ export default function App() {
 
               <button
                 className="explore-btn"
-                disabled={loadPct < 100}
                 onClick={() => {
                   setExploring(true);
-                  showToast(`Exploring ${location.name} (${vehicle.name}) — Drag to look around!`);
+                  playChime(soundOn);
+                  showToast(`Riding in ${location.name} — Use Left Pad or WASD to move!`);
                 }}
               >
-                {loadPct < 100 ? `Loading Kutch, ${loadPct}%` : `Explore ${location.name}`}
+                {mapReady ? `Explore ${location.name}` : `Loading Kutch Map...`}
               </button>
             </div>
           </section>
@@ -176,23 +177,35 @@ export default function App() {
               onClick={() => {
                 setExploring(false);
                 setNearbyHotspot(null);
+                setActiveCard(null);
               }}
             >
               ← Menu
             </button>
-            <div className="hud-badge">
-              {location.name} • {vehicle.emoji} {vehicle.name}
+
+            <div className="hud-center-group">
+              <button className="hud-badge" onClick={() => setActiveSheet('vehicle')}>
+                {location.name} • {vehicle.emoji} {vehicle.name}
+              </button>
+              <div className="speed-pill">{telemetry.speedKmh} km/h</div>
             </div>
-            <button
-              className="round-map-btn"
-              title="Open Kutch Map"
-              onClick={() => setActiveSheet('map')}
-            >
-              🗺️
-            </button>
+
+            <RoundMiniMap
+              playerPos={telemetry.pos}
+              bearing={telemetry.bearing}
+              hotspots={location.hotspots}
+              onOpenFullMap={() => setActiveSheet('map')}
+            />
           </div>
 
           {toast && <div className="toast-banner">{toast}</div>}
+
+          {/* Animated Third-Person Vehicle on Screen */}
+          <VehicleOverlay
+            vehicle={vehicle}
+            steer={telemetry.steer}
+            speedKmh={telemetry.speedKmh}
+          />
 
           {/* Left Virtual Joystick */}
           <div
@@ -216,13 +229,40 @@ export default function App() {
             />
           </div>
 
-          {/* Context Yellow Action Button */}
-          {nearbyHotspot && (
-            <button className="yellow-action-btn" onClick={triggerAction}>
-              <span>{nearbyHotspot.emoji}</span>
-              <span>{nearbyHotspot.title}</span>
+          {/* Right Controls: Horn + Context Yellow Action Button */}
+          <div className="hud-right-actions">
+            {nearbyHotspot && (
+              <button className="yellow-action-btn" onClick={handleHotspotAction}>
+                <span>{nearbyHotspot.emoji}</span>
+                <span>{nearbyHotspot.actionLabel || nearbyHotspot.title}</span>
+              </button>
+            )}
+
+            <button
+              className="horn-btn"
+              onClick={() => {
+                playHorn(vehicle.id, soundOn);
+                showToast(`${vehicle.emoji} Beep! Riding through ${location.name}`);
+              }}
+              title="Horn / Bell"
+            >
+              📣
             </button>
-          )}
+          </div>
+        </div>
+      )}
+
+      {/* LANDMARK INTERACTION POPUP */}
+      {activeCard && (
+        <div className="sheet-backdrop" onClick={() => setActiveCard(null)}>
+          <div className="sheet-panel landmark-modal" onClick={(e) => e.stopPropagation()}>
+            <div className="landmark-emoji-big">{activeCard.emoji}</div>
+            <h2>{activeCard.title}</h2>
+            <p className="landmark-desc">{activeCard.detail}</p>
+            <button className="explore-btn" onClick={() => setActiveCard(null)}>
+              Continue Exploring Kutch
+            </button>
+          </div>
         </div>
       )}
 
@@ -247,37 +287,19 @@ export default function App() {
         onSoundChange={setSoundOn}
         onClose={() => setActiveSheet(null)}
       />
-
-      {/* BIG KUTCH MAP FAST-TRAVEL MODAL */}
-      {activeSheet === 'map' && (
-        <div className="sheet-backdrop" onClick={() => setActiveSheet(null)}>
-          <div className="sheet-panel" onClick={(e) => e.stopPropagation()}>
-            <div className="sheet-header">
-              <h2>Kutch Fast-Travel Map</h2>
-              <button className="done-btn" onClick={() => setActiveSheet(null)}>Done</button>
-            </div>
-            <div className="activity-list">
-              {LOCATIONS.map((loc) => (
-                <button
-                  key={loc.id}
-                  className={`activity-row ${location.id === loc.id ? 'active' : ''}`}
-                  onClick={() => {
-                    setLocation(loc);
-                    setActiveSheet(null);
-                    showToast(`Teleported to ${loc.name} (${loc.gujarati})`);
-                  }}
-                >
-                  <span className="activity-emoji">📍</span>
-                  <div className="activity-text">
-                    <div className="activity-title">{loc.name} — {loc.gujarati}</div>
-                    <div className="activity-desc">{loc.subtitle}</div>
-                  </div>
-                </button>
-              ))}
-            </div>
-          </div>
-        </div>
-      )}
+      <FullKutchMapModal
+        open={activeSheet === 'map'}
+        currentLocation={location}
+        onSelectLocation={(loc) => {
+          setLocation(loc);
+          showToast(`Travelled to ${loc.name} (${loc.gujarati})`);
+        }}
+        onTeleportCoords={(coords, title) => {
+          setTeleportTarget({ coords, ts: Date.now() });
+          showToast(`Jumped to ${title}`);
+        }}
+        onClose={() => setActiveSheet(null)}
+      />
     </div>
   );
 }
