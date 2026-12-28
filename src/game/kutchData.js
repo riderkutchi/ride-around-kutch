@@ -3,15 +3,15 @@ export const PLACES = {
     id: 'bhuj',
     name: 'Bhuj City',
     gujarati: 'ભુજ શહેર',
-    desc: 'Hamirsar Lake, Prag Mahal Clocktower & real OpenStreetMap 3D buildings',
+    desc: 'Textured Indian streets, Prag Mahal, Hamirsar Lake, Gulmohar trees & live OSM buildings',
     lat: 23.2535,
     lon: 69.6682,
-    spawn: { x: 0, z: 36, yaw: 0 },
+    spawn: { x: 0, z: 38, yaw: 0 },
     hotspots: [
-      { id: 'prag', title: 'Prag Mahal Clocktower', action: 'Inspect Prag Mahal', emoji: '🏰', x: 0, z: -26, detail: 'Built in 1865 with Italian Gothic sandstone arches and a 45m clocktower overlooking Bhuj.' },
-      { id: 'hamirsar', title: 'Hamirsar Lakefront', action: 'Relax by Hamirsar', emoji: '🌊', x: -34, z: 4, detail: 'A 450-year-old man-made oasis in the heart of Bhuj — locals gather here every sunset.' },
+      { id: 'prag', title: 'Prag Mahal Clocktower', action: 'Inspect Prag Mahal', emoji: '🏰', x: 0, z: -32, detail: 'Built in 1865 with Italian Gothic sandstone arches and a 45m clocktower overlooking Bhuj.' },
+      { id: 'hamirsar', title: 'Hamirsar Lakefront', action: 'Relax by Hamirsar', emoji: '🌊', x: -38, z: 4, detail: 'A 450-year-old man-made oasis in the heart of Bhuj — locals gather here every sunset.' },
       { id: 'dabeli', title: 'Kutchi Dabeli Stall', action: 'Eat Kutchi Dabeli', emoji: '🍔', x: 24, z: 10, detail: 'Hot buttered pav stuffed with spiced potato masala, roasted peanuts, sev & pomegranate!' },
-      { id: 'kites', title: 'Bhuj Kite Terrace', action: 'Watch Kites Soar', emoji: '🪁', x: 28, z: -20, detail: 'Colourful patangs dancing in the Kutchi breeze over sandstone pols.' },
+      { id: 'kites', title: 'Bhuj Kite Terrace', action: 'Watch Kites Soar', emoji: '🪁', x: 28, z: -22, detail: 'Colourful patangs dancing in the Kutchi breeze over sandstone pols.' },
     ],
   },
   rann: {
@@ -40,7 +40,7 @@ export const PLACES = {
     hotspots: [
       { id: 'windmills', title: 'Mandvi Windmill Coast', action: 'Stand Under Windmills', emoji: '🌬️', x: -26, z: -6, detail: 'One of Asia’s first coastal windfarms spinning above the golden sands of Mandvi.' },
       { id: 'dhow', title: 'Wooden Kutchi Dhow', action: 'Visit Dhow Yard', emoji: '⛵', x: 22, z: -20, detail: 'Mandvi artisans have hand-built giant wooden ships along the Rukmavati coast for 400 years.' },
-      { id: 'mandvi-dabeli', title: 'Birthplace of Dabeli', action: 'Taste Original Dabeli', emoji: '🍔', x: 24, z: 14, detail: 'Kutchi Dabeli was invented right here in Mandvi in the 1960s by Keshavji Gabha Chudasama!' },
+      { id: 'mandvi-dabeli', title: 'Birthplace of Dabeli', action: 'Taste Original Dabeli', emoji: '🍔', x: 24, z: 14, detail: 'Kutchi Dabeli was invented right here in Mandvi in the 1960s!' },
     ],
   },
   kalodungar: {
@@ -90,23 +90,42 @@ export const PLACES = {
 export const PLACE_IDS = Object.keys(PLACES);
 
 export const VEHICLES = {
-  foot: { id: 'foot', name: 'On foot', maxSpeed: 10, maxKmh: 7 },
-  bicycle: { id: 'bicycle', name: 'Bicycle', maxSpeed: 18, maxKmh: 22 },
-  camel: { id: 'camel', name: 'Camel Cart', maxSpeed: 14, maxKmh: 16 },
-  scooter: { id: 'scooter', name: 'Scooter', maxSpeed: 28, maxKmh: 45 },
-  motorcycle: { id: 'motorcycle', name: 'Motorbike', maxSpeed: 36, maxKmh: 65 },
-  thar: { id: 'thar', name: '4x4 Thar', maxSpeed: 42, maxKmh: 80 },
-  auto: { id: 'auto', name: 'Auto', maxSpeed: 26, maxKmh: 40 },
-  chhakdo: { id: 'chhakdo', name: 'Chhakdo', maxSpeed: 24, maxKmh: 35 },
+  foot: { id: 'foot', name: 'On foot', statusName: 'Walking', maxSpeed: 10, maxKmh: 7 },
+  bicycle: { id: 'bicycle', name: 'Bicycle', statusName: 'On a bicycle', maxSpeed: 18, maxKmh: 22 },
+  camel: { id: 'camel', name: 'Camel Cart', statusName: 'On a camel cart', maxSpeed: 14, maxKmh: 16 },
+  scooter: { id: 'scooter', name: 'Scooter (Activa)', statusName: 'On a scooter', maxSpeed: 28, maxKmh: 48 },
+  motorcycle: { id: 'motorcycle', name: 'Motorbike', statusName: 'On a motorbike', maxSpeed: 36, maxKmh: 68 },
+  thar: { id: 'thar', name: '4x4 Thar', statusName: 'Driving 4x4 Thar', maxSpeed: 42, maxKmh: 85 },
+  auto: { id: 'auto', name: 'Auto', statusName: 'In an auto', maxSpeed: 26, maxKmh: 42 },
+  chhakdo: { id: 'chhakdo', name: 'Chhakdo', statusName: 'In a Chhakdo', maxSpeed: 24, maxKmh: 36 },
 };
+
+export const VEHICLE_IDS = Object.keys(VEHICLES);
 
 export const THINGS = {
   look: { id: 'look', name: 'Look around', desc: 'No plan, just Kutch', defaultVeh: null },
   dabeli: { id: 'dabeli', name: 'Eat Kutchi Dabeli', desc: 'At a famous street stall in Bhuj or Mandvi', defaultVeh: 'foot' },
-  chai: { id: 'chai', name: 'Drink Kutchi Chai', desc: 'Hot masala chai beside the desert road', defaultVeh: 'foot' },
+  chai: { id: 'chai', name: 'Drink Kutchi Chai', desc: 'Hot masala chai beside the road', defaultVeh: 'foot' },
   camel: { id: 'camel', name: 'Camel safari', desc: 'Across the shimmering White Rann', defaultVeh: 'camel' },
-  kite: { id: 'kite', name: 'Watch kites', desc: 'Colourful kites soaring above Bhuj rooftops', defaultVeh: 'foot' },
+  kite: { id: 'kite', name: 'Collect Kites', desc: 'Find floating patangs across Kutch streets', defaultVeh: 'scooter' },
   road: { id: 'road', name: 'Road to Heaven', desc: 'Cruise the straight causeway to Dholavira', defaultVeh: 'thar' },
   boat: { id: 'boat', name: 'Mandvi dhow coast', desc: 'Explore windmills & wooden shipbuilders', defaultVeh: 'bicycle' },
   folk: { id: 'folk', name: 'Kutchi folk night', desc: 'Bhunga tents, dhol & evening lanterns', defaultVeh: 'foot' },
 };
+
+export const TIME_CLOCK_LABEL = {
+  morning: '7:30 am',
+  noon: '12:45 pm',
+  sunset: '6:00 pm',
+  night: '9:15 pm',
+};
+
+export const GUJARATI_DIALOGUES = [
+  { text: 'Dhire chalav bhai!', speak: 'Dheere chalav bhai!' },
+  { text: 'Arey dhyan rakho ne!', speak: 'Arey dhyaan rakho ne!' },
+  { text: 'Joine chalav, Bhuj no road che!', speak: 'Joine chalav, Bhuj no road che!' },
+  { text: 'Horn maro ne bhai!', speak: 'Horn maaro ne bhai!' },
+  { text: 'Arey shanti thi chalav!', speak: 'Arey shaanti thi chalav!' },
+  { text: 'Oye! Side ma chalav ne!', speak: 'Oye! Side ma chalav ne!' },
+  { text: 'Dhyan rakhjo, aagal loko chale che!', speak: 'Dhyaan rakhjo, aagal loko chale che!' },
+];
