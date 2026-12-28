@@ -1,24 +1,18 @@
-# Ride Around Kutch
+# કચ્છ — Ride Around Kutch
 
-A React + Vite + Three.js interactive 3D Kutch exploration prototype.
+Interactive 3D exploration experience of Kutch, Gujarat built with React, Vite, and Three.js.
 
-## Run locally
+## Features
+- 5 iconic Kutch locations: White Rann, Mandvi Beach, Kalo Dungar, Bhuj City, Dholavira
+- Live 3D Three.js world with dynamic Morning, Noon, Sunset, and Night lighting
+- Multiple vehicles (On foot, Bicycle, Camel Cart, Scooter, Motorbike, 4x4 Thar, Auto, Chhakdo)
+- Playable exploration mode with virtual joystick (Left pad), drag-to-look, Round Map fast travel, and interactive hotspots
+
+## Run Locally
 ```bash
 npm install
 npm run dev
 ```
 
-## Production build
-```bash
-npm run build
-npm run preview
-```
-
-## Deploy
-Push the project files to the existing GitHub repository connected to your Vercel project. Keep the Vercel project and domain settings unchanged. Vercel should use:
-- Framework Preset: Vite
-- Build Command: `npm run build`
-- Output Directory: `dist`
-- Install Command: `npm install`
-
-This is a stylized prototype world, not a geographically accurate map. Destination positions and movement are illustrative.
+## Deploy on Vercel
+Connect this GitHub repository to Vercel — Vite is detected automatically.
