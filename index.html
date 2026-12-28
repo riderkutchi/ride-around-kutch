@@ -1,15 +1,280 @@
-<!doctype html>
+<!DOCTYPE html>
 <html lang="en">
-  <head>
-    <meta charset="UTF-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-    <title>કચ્છ — Ride Around Kutch</title>
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gujarati:wght@600;700;800&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap" rel="stylesheet">
-  </head>
-  <body>
-    <div id="root"></div>
-    <script type="module" src="/src/main.jsx"></script>
-  </body>
+<head>
+  <meta charset="utf-8" />
+  <title>કચ્છ — Ride Around Kutch</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover" />
+  <meta name="description" content="A browser 3D game: walk, cycle, ride a camel cart or drive a 4x4 Thar through Bhuj, White Rann, Mandvi Beach, Kalo Dungar, Dholavira and Smritivan." />
+  <meta name="theme-color" content="#211650" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Baloo+Bhai+2:wght@500;600;700;800&family=Noto+Sans+Gujarati:wght@600;700;800&display=swap" rel="stylesheet" />
+</head>
+<body>
+  <canvas id="c"></canvas>
+  <div id="ui"></div>
+
+  <!-- Shared crisp SVG icons for Start Screen & In-Game HUD -->
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <defs>
+      <!-- Vehicles -->
+      <symbol id="v-foot" viewBox="0 0 48 32">
+        <circle cx="25" cy="4.5" r="3.6" fill="#c98a5c"/>
+        <path d="M20.5 9.5q4-2 7 0l1.5 9.5h-9z" fill="#e5226b"/>
+        <path d="M22 19l-1.5 5.5-4.5 5M26.5 19l2 5 1 6M21 10.5l-4 4.5 1.5 4M28 10.5l2.5 4.5 3.5 1.5" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/>
+      </symbol>
+      <symbol id="v-bicycle" viewBox="0 0 48 32">
+        <g fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+          <circle cx="11" cy="22" r="7.5"/><circle cx="37" cy="22" r="7.5"/>
+          <path d="M37 22 31 6h4.5M16 7h5M18 7l1.5 4"/>
+          <path d="M11 22l8-11h13l-9 11zM19 11l4 11" stroke="#e5226b" stroke-width="2.6"/>
+        </g>
+      </symbol>
+      <symbol id="v-camel" viewBox="0 0 48 32">
+        <path d="M8 22v-7q0-5 5-5h4q3-5 7 0h4q3-4 6 0l3-5 5 2-2 5-3 2v8" fill="#d9822b" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/>
+        <path d="M13 11h12l-2 6H15z" fill="#e5226b"/>
+        <path d="M11 22v7M17 22v7M29 22v7M34 22v7" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="v-scooter" viewBox="0 0 48 32">
+        <path d="M5 17q0-4 5-4h9q3 0 4 4l1 3h6l3-12 5 13H12q-6 0-7-4z" fill="#2fb4c8"/>
+        <path d="M8 12h12M33 9l-1.5-4H27" stroke="currentColor" stroke-width="2.6" fill="none" stroke-linecap="round"/>
+        <g fill="#1b1d3d" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="26" r="4.5"/><circle cx="38" cy="26" r="4.5"/></g>
+      </symbol>
+      <symbol id="v-motorcycle" viewBox="0 0 48 32">
+        <path d="M12 14h12l5-4 4 3-7 7H16z" fill="#e5226b"/>
+        <path d="M33 8l5 16M32 7h-5M12 24l6-8" stroke="currentColor" stroke-width="2.4" fill="none" stroke-linecap="round"/>
+        <g fill="#1b1d3d" stroke="currentColor" stroke-width="1.8"><circle cx="11" cy="24.5" r="6"/><circle cx="38" cy="24.5" r="6"/></g>
+      </symbol>
+      <symbol id="v-thar" viewBox="0 0 48 32">
+        <path d="M5 14h24l4 5h10v6H5z" fill="#e5226b"/>
+        <path d="M8 7h19l3 7H8z" fill="#1b1d3d"/>
+        <path d="M11 9h7v4h-7zM20 9h6l2 4h-8z" fill="#f8f4fb"/>
+        <rect x="2" y="13" width="3" height="9" rx="1.2" fill="#1b1d3d"/>
+        <g fill="#1b1d3d" stroke="currentColor" stroke-width="2"><circle cx="13" cy="25" r="5"/><circle cx="36" cy="25" r="5"/></g>
+      </symbol>
+      <symbol id="v-auto" viewBox="0 0 48 32">
+        <path d="M7 24V10q0-5 6-5h15q4 0 6 4l3 7 4 2v6z" fill="#2f9a5f"/>
+        <path d="M7 14v-4q0-5 6-5h15q4 0 6 4l2 5z" fill="#ffc629"/>
+        <path d="M13 10h8v7h-8zM25 10h4l3 7h-7z" fill="#1b1d3d"/>
+        <g fill="#1b1d3d" stroke="currentColor" stroke-width="1.8"><circle cx="14" cy="26" r="4.5"/><circle cx="36" cy="26" r="4.5"/></g>
+      </symbol>
+      <symbol id="v-chhakdo" viewBox="0 0 48 32">
+        <rect x="3" y="11" width="27" height="13" rx="2" fill="#2fb4c8"/>
+        <path d="M3 11h27v4H3z" fill="#ffc629"/>
+        <path d="M30 16h9l4 4v4H30z" fill="#e5226b"/>
+        <g fill="#1b1d3d" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="25.5" r="4.8"/><circle cx="37" cy="25.5" r="4.5"/></g>
+      </symbol>
+
+      <!-- Things to do -->
+      <symbol id="t-look" viewBox="0 0 40 40">
+        <path d="M3 20Q20 3 37 20 20 37 3 20z" fill="#fff"/>
+        <circle cx="20" cy="20" r="8" fill="#2fb4c8"/>
+        <circle cx="20" cy="20" r="3.6" fill="#1b1d3d"/>
+      </symbol>
+      <symbol id="t-dabeli" viewBox="0 0 40 40">
+        <path d="M5 20q0-10 15-10t15 10z" fill="#f0a050" stroke="#1b1d3d" stroke-width="1.6"/>
+        <rect x="5" y="20" width="30" height="6" rx="2" fill="#e5226b"/>
+        <circle cx="12" cy="23" r="1.8" fill="#ffc629"/><circle cx="20" cy="23" r="1.8" fill="#fff"/><circle cx="28" cy="23" r="1.8" fill="#ffc629"/>
+        <path d="M6 26h28q0 6-6 6H12q-6 0-6-6z" fill="#dda05c" stroke="#1b1d3d" stroke-width="1.6"/>
+      </symbol>
+      <symbol id="t-chai" viewBox="0 0 40 40">
+        <path d="M10 14h18l-2.5 21h-13z" fill="#c67a3a"/>
+        <path d="M9 11h20l-3 25H12z" fill="none" stroke="#1b1d3d" stroke-width="1.8"/>
+        <path d="M15 7q-3-3 0-6M23 7q-3-3 0-6" fill="none" stroke="#e5226b" stroke-width="2" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="t-camel" viewBox="0 0 40 40">
+        <circle cx="20" cy="20" r="16" fill="#ffc629"/>
+        <path d="M8 26v-5q0-4 4-4h3q2-4 5 0h3q2-3 5 0l3-4 3 1-2 4-2 2v6" fill="#7a3e1d"/>
+        <path d="M10 26v6M15 26v6M24 26v6M28 26v6" stroke="#7a3e1d" stroke-width="2.4" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="t-kite" viewBox="0 0 40 40">
+        <path d="M20 2 35 17 20 33 5 17z" fill="#ffc629" stroke="#1b1d3d" stroke-width="1.5"/>
+        <path d="M20 2 35 17H5z" fill="#e5226b"/>
+        <path d="M5 17q15-10 30 0M20 2v31l-4 5h8l-4-5" fill="none" stroke="#1b1d3d" stroke-width="1.5"/>
+      </symbol>
+      <symbol id="t-road" viewBox="0 0 40 40">
+        <rect x="3" y="5" width="34" height="30" rx="6" fill="#bfeaea"/>
+        <path d="M16 5h8l10 30H6z" fill="#2b2d42"/>
+        <path d="M20 8v5M20 17v6M20 27v6" stroke="#ffc629" stroke-width="2.4" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="t-boat" viewBox="0 0 40 40">
+        <path d="M3 24h34l-6 9H9z" fill="#8d4925"/>
+        <path d="M19 24V7l13 14H19z" fill="#ffc629"/>
+        <path d="M17 24V11L8 22h9z" fill="#e5226b"/>
+        <path d="M2 37q4-3 9 0t9 0 9 0 9 0" fill="none" stroke="#2fb4c8" stroke-width="2.6" stroke-linecap="round"/>
+      </symbol>
+      <symbol id="t-folk" viewBox="0 0 40 40">
+        <ellipse cx="20" cy="21" rx="14" ry="10" fill="#e5226b" stroke="#1b1d3d" stroke-width="1.8"/>
+        <ellipse cx="9" cy="21" rx="4" ry="9" fill="#ffc629" stroke="#1b1d3d" stroke-width="1.6"/>
+        <ellipse cx="31" cy="21" rx="4" ry="9" fill="#ffc629" stroke="#1b1d3d" stroke-width="1.6"/>
+        <path d="M13 13l7 16 7-16" fill="none" stroke="#fff" stroke-width="2"/>
+      </symbol>
+
+      <!-- 7 Arched Kutch Location Cards -->
+      <symbol id="p-bhuj" viewBox="0 0 120 84" preserveAspectRatio="xMidYMax slice">
+        <rect width="120" height="84" fill="#f6b26b"/>
+        <path d="M-20 84V44h36V30h26v54zM88 84V34h40v50z" fill="#e4657a"/>
+        <rect x="44" y="18" width="32" height="66" fill="#d98a4e"/>
+        <polygon points="41,18 60,4 79,18" fill="#8f4328"/>
+        <circle cx="60" cy="34" r="7" fill="#fff3c4"/>
+        <path d="M51 84V62q0-9 9-13 9 4 9 13v22z" fill="#4f2547"/>
+        <path d="M-20 74q70-8 160 2v12H-20z" fill="#1f86a6"/>
+        <polygon points="20,18 27,11 34,18 27,25" fill="#e5226b"/>
+        <polygon points="90,22 96,16 102,22 96,28" fill="#ffc629"/>
+      </symbol>
+      <symbol id="p-rann" viewBox="0 0 120 84" preserveAspectRatio="xMidYMax slice">
+        <rect width="120" height="84" fill="#ff9e64"/>
+        <circle cx="92" cy="24" r="12" fill="#fff2b2"/>
+        <rect x="0" y="54" width="120" height="30" fill="#f7f4ff"/>
+        <path d="M14 58L32 34L50 58z" fill="#fff" stroke="#e5226b" stroke-width="2"/>
+        <rect x="28" y="48" width="8" height="10" rx="4" fill="#2a1648"/>
+        <path d="M56 58L74 36L92 58z" fill="#fff9e6" stroke="#ffc629" stroke-width="2"/>
+        <rect x="70" y="49" width="8" height="9" rx="4" fill="#2a1648"/>
+        <path d="M0 70q60-6 120 2v12H0z" fill="#e5dff7"/>
+      </symbol>
+      <symbol id="p-mandvi" viewBox="0 0 120 84" preserveAspectRatio="xMidYMax slice">
+        <rect width="120" height="84" fill="#89cff0"/>
+        <circle cx="96" cy="20" r="11" fill="#ffe066"/>
+        <rect x="0" y="46" width="120" height="22" fill="#1f86a6"/>
+        <path d="M0 64q60-6 120 2v18H0z" fill="#f2c47c"/>
+        <line x1="26" y1="62" x2="26" y2="24" stroke="#fff" stroke-width="3"/>
+        <line x1="26" y1="24" x2="15" y2="14" stroke="#fff" stroke-width="2.2"/>
+        <line x1="26" y1="24" x2="39" y2="20" stroke="#fff" stroke-width="2.2"/>
+        <line x1="26" y1="24" x2="22" y2="38" stroke="#fff" stroke-width="2.2"/>
+        <path d="M62 56h32l-7 8H68z" fill="#8d4925"/>
+        <path d="M77 56V35l15 17z" fill="#fff8e7"/>
+      </symbol>
+      <symbol id="p-kalodungar" viewBox="0 0 120 84" preserveAspectRatio="xMidYMax slice">
+        <rect width="120" height="84" fill="#8261c4"/>
+        <circle cx="28" cy="22" r="11" fill="#ffc629"/>
+        <rect x="0" y="58" width="120" height="26" fill="#ece8fa"/>
+        <path d="M-8 84L44 30L92 74L128 48V84z" fill="#3b265c"/>
+        <path d="M18 84L60 40L106 84z" fill="#52377d"/>
+        <rect x="53" y="28" width="14" height="14" fill="#f7b267"/>
+        <polygon points="51,28 60,15 69,28" fill="#e5226b"/>
+      </symbol>
+      <symbol id="p-dholavira" viewBox="0 0 120 84" preserveAspectRatio="xMidYMax slice">
+        <rect width="120" height="84" fill="#6ec6ff"/>
+        <circle cx="60" cy="26" r="12" fill="#fff5b8"/>
+        <rect x="0" y="46" width="120" height="38" fill="#dff5ff"/>
+        <polygon points="55,46 65,46 92,84 28,84" fill="#3a3e4f"/>
+        <line x1="60" y1="48" x2="60" y2="82" stroke="#ffc629" stroke-width="2.2" stroke-dasharray="5 4"/>
+        <rect x="10" y="50" width="14" height="18" fill="#b08968"/>
+        <rect x="96" y="50" width="14" height="18" fill="#b08968"/>
+      </symbol>
+      <symbol id="p-smritivan" viewBox="0 0 120 84" preserveAspectRatio="xMidYMax slice">
+        <rect width="120" height="84" fill="#ff9f68"/>
+        <circle cx="60" cy="24" r="13" fill="#ffe699"/>
+        <path d="M-10 84Q60 32 130 84z" fill="#3f8f5f"/>
+        <path d="M22 60h76v10H22z" fill="#e8d5c4"/>
+        <path d="M34 50h52v10H34z" fill="#fff3dc"/>
+        <path d="M0 74q60-6 120 2v8H0z" fill="#2aa3b8"/>
+      </symbol>
+      <symbol id="p-any" viewBox="0 0 120 84" preserveAspectRatio="xMidYMax slice">
+        <path d="M-20-10h160v110H-20z" fill="#e5226b"/>
+        <path d="M60-20L150 25v70H60z" fill="#d01a5c"/>
+        <g transform="rotate(14 60 40)">
+          <path d="M60 8 90 38 60 70 30 38z" fill="#ffc629"/>
+          <path d="M60 8v62l-7 9h14l-7-9M30 38q30-20 60 0" fill="none" stroke="#1b1d3d" stroke-width="2"/>
+        </g>
+        <path d="M52 34q0-9 9-9t9 8q0 6-9 9v5M61 54v1" fill="none" stroke="#1b1d3d" stroke-width="5" stroke-linecap="round"/>
+      </symbol>
+    </defs>
+  </svg>
+
+  <!-- START SCREEN (Exact Ahmedabad Responsive Layout for Kutch) -->
+  <div id="start" data-time="sunset">
+    <div class="stage">
+      <header>
+        <div class="guj-logo" aria-label="કચ્છ" lang="gu">કચ્છ</div>
+        <h1>Ride Around Kutch</h1>
+        <p class="here"><b id="here-en">Bhuj City</b> <span id="here-gu" lang="gu">ભુજ શહેર</span></p>
+      </header>
+    </div>
+
+    <div class="panel">
+      <div>
+        <h2>Where to start</h2>
+        <div class="places" role="group" aria-label="Where to start" data-k="where">
+          <button data-v="bhuj" aria-pressed="true"><span class="win"><svg><use href="#p-bhuj"/></svg></span>Bhuj City</button>
+          <button data-v="rann"><span class="win"><svg><use href="#p-rann"/></svg></span>White Rann</button>
+          <button data-v="mandvi"><span class="win"><svg><use href="#p-mandvi"/></svg></span>Mandvi Beach</button>
+          <button data-v="kalodungar"><span class="win"><svg><use href="#p-kalodungar"/></svg></span>Kalo Dungar</button>
+          <button data-v="dholavira"><span class="win"><svg><use href="#p-dholavira"/></svg></span>Dholavira</button>
+          <button data-v="smritivan"><span class="win"><svg><use href="#p-smritivan"/></svg></span>Smritivan</button>
+          <button data-v="any"><span class="win"><svg><use href="#p-any"/></svg></span>Surprise me</button>
+        </div>
+      </div>
+
+      <div class="row">
+        <button class="opt" data-open="how" aria-haspopup="dialog">
+          <svg><use href="#v-bicycle"/></svg>
+          <span><small>How to go</small><b>Bicycle</b></span>
+        </button>
+
+        <button class="opt" data-open="thing" aria-haspopup="dialog">
+          <svg><use href="#t-look"/></svg>
+          <span><small>Things to do</small><b>Look around</b></span>
+        </button>
+
+        <div class="time" role="group" aria-label="Time of day" data-k="time">
+          <button data-v="morning">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v5M9.5 6.5 12 4l2.5 2.5M4 11l1.5 1M20 11l-1.5 1"/></svg>
+            Morning
+          </button>
+          <button data-v="noon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2 2M16.7 16.7l2 2M5.3 18.7l2-2M16.7 7.3l2-2"/></svg>
+            Noon
+          </button>
+          <button data-v="sunset" aria-pressed="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M3 18h18M7 18a5 5 0 0 1 10 0M12 4v5M9.5 6.5 12 9l2.5-2.5M4 11l1.5 1M20 11l-1.5 1"/></svg>
+            Sunset
+          </button>
+          <button data-v="night">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M19.5 14.5A8.2 8.2 0 0 1 9.5 4.5a8.2 8.2 0 1 0 10 10z"/></svg>
+            Night
+          </button>
+        </div>
+
+        <button class="cog" data-open="set" aria-haspopup="dialog" aria-label="Settings">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2.2"/><circle cx="9" cy="17" r="2.2"/></svg>
+        </button>
+
+        <button id="go"><i></i><span>Loading Kutch, 0%</span></button>
+      </div>
+    </div>
+
+    <!-- Modal Bottom Sheets -->
+    <div class="veil" hidden>
+      <div class="sheet" role="dialog" aria-modal="true">
+        <div class="top">
+          <h2 id="sheet-title">Choose a vehicle</h2>
+          <button class="done">Done</button>
+        </div>
+        <div data-sheet="how" class="veh" data-k="how"></div>
+        <div data-sheet="thing" class="things" data-k="thing"></div>
+        <div data-sheet="set">
+          <div class="set">
+            <span>Picture</span>
+            <div role="group" aria-label="Picture quality" data-k="quality">
+              <button data-v="auto">Auto</button>
+              <button data-v="low">Fast</button>
+              <button data-v="medium">Balanced</button>
+              <button data-v="high">Best</button>
+            </div>
+            <p>Auto finds the best 3D quality that runs smoothly on your device.</p>
+            <span>Sound</span>
+            <div role="group" aria-label="Sound" data-k="sound">
+              <button data-v="1">On</button>
+              <button data-v="0">Off</button>
+            </div>
+          </div>
+          <div class="keys" id="keys-guide"></div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <script type="module" src="/src/main.js"></script>
+</body>
 </html>
